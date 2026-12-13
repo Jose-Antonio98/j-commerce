@@ -35,7 +35,7 @@ public class ProductMapper {
 
     public ProductResponse toResponse(Product product) {
         return new ProductResponse(
-               product.getId(),
+                product.getId(),
                 product.getName(),
                 product.getSlug(),
                 product.getDescription(),
