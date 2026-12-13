@@ -20,8 +20,8 @@ public record ProductRequest(
         String name,
 
         @Schema(description = "Slug único do produto", example = "cafeteira")
-        @NotBlank(message = "O nome é obrigatório.")
-        @Size(min = 3, max = 255, message = "O nome deve conter entre 3 a 255 caracteres.")
+        @NotBlank(message = "O slug é obrigatório.")
+        @Size(min = 3, max = 255, message = "O slug deve conter entre 3 a 255 caracteres.")
         String slug,
 
         @Schema(description = "Descrição do produto", example = "Cafeteira elétrica de 12 xícaras")
