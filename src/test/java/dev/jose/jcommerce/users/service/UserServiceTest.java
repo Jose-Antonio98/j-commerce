@@ -4,14 +4,15 @@ import dev.jose.jcommerce.exception.ResourceAlreadyRegistered;
 import dev.jose.jcommerce.users.domain.User;
 import dev.jose.jcommerce.users.domain.enums.Role;
 import dev.jose.jcommerce.users.dto.UserRequest;
+import dev.jose.jcommerce.users.mapper.UserMapper;
 import dev.jose.jcommerce.users.repository.UserRepository;
 import org.hibernate.exception.ConstraintViolationException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -34,8 +35,12 @@ class UserServiceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
-    @InjectMocks
     private UserService userService;
+
+    @BeforeEach
+    void setUp() {
+        userService = new UserService(userRepository, passwordEncoder, new UserMapper());
+    }
 
     @Test
     void createsCustomerAndStoresOnlyEncodedPassword() {
