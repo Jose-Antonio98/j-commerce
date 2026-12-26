@@ -1,6 +1,7 @@
 package dev.jose.jcommerce.exception;
 
 
+import dev.jose.jcommerce.catalog.exception.ProductInactiveException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.validation.ConstraintViolationException;
@@ -117,6 +118,17 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ResourceAlreadyDesative.class)
     public ResponseEntity<ErrorResponse> handleResourceAlreadyDesative(ResourceAlreadyDesative ex) {
         return response(HttpStatus.CONFLICT, "Conflito", List.of(ex.getMessage()));
+    }
+
+    // trata tentativas de acesso a produtos inativos
+    @ExceptionHandler(ProductInactiveException.class)
+    public ResponseEntity<ErrorResponse> handleProductInactiveException(ProductInactiveException ex) {
+        return response(HttpStatus.CONFLICT, "Conflito", List.of(ex.getMessage()));
+    }
+
+    @ExceptionHandler(InsufficientStockException.class)
+    public ResponseEntity<ErrorResponse> handleInsufficientStock(InsufficientStockException ex) {
+        return response(HttpStatus.CONFLICT, "Estoque insuficiente", List.of(ex.getMessage()));
     }
 
     @ExceptionHandler({
