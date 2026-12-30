@@ -4,6 +4,7 @@ import dev.jose.jcommerce.address.dto.AddressRequest;
 import dev.jose.jcommerce.address.dto.AddressResponse;
 import dev.jose.jcommerce.address.dto.AddressUpdateRequest;
 import dev.jose.jcommerce.address.service.AddressService;
+import dev.jose.jcommerce.auth.service.AuthenticatedUserId;
 import dev.jose.jcommerce.exception.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -48,7 +49,7 @@ public class AddressController {
     public AddressResponse createAddress(
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody AddressRequest request) {
-        return addressService.createAddress(jwt.getClaimAsString("email"), request);
+        return addressService.createAddress(AuthenticatedUserId.from(jwt), request);
     }
 
     @PatchMapping("/{addressId}")
@@ -66,7 +67,7 @@ public class AddressController {
             @Valid @RequestBody AddressUpdateRequest request,
             @Parameter(description = "ID do endereço", example = "123e4567-e89b-12d3-a456-426614174000")
             @PathVariable UUID addressId) {
-        return addressService.updateAddress(jwt.getClaimAsString("email"), request, addressId);
+        return addressService.updateAddress(AuthenticatedUserId.from(jwt), request, addressId);
     }
 
     @DeleteMapping("/{addressId}")
@@ -82,7 +83,7 @@ public class AddressController {
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
             @Parameter(description = "ID do endereço", example = "123e4567-e89b-12d3-a456-426614174000")
             @PathVariable UUID addressId) {
-        addressService.deleteAddress(jwt.getClaimAsString("email"), addressId);
+        addressService.deleteAddress(AuthenticatedUserId.from(jwt), addressId);
     }
 
     @GetMapping("/{addressId}")
@@ -97,7 +98,7 @@ public class AddressController {
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
             @Parameter(description = "ID do endereço", example = "123e4567-e89b-12d3-a456-426614174000")
             @PathVariable UUID addressId) {
-        return addressService.findAddress(jwt.getClaimAsString("email"), addressId);
+        return addressService.findAddress(AuthenticatedUserId.from(jwt), addressId);
     }
 
     @GetMapping
@@ -109,6 +110,6 @@ public class AddressController {
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     public List<AddressResponse> findAddresses(@Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt) {
-        return addressService.findAddressByUser(jwt.getClaimAsString("email"));
+        return addressService.findAddressByUser(AuthenticatedUserId.from(jwt));
     }
 }

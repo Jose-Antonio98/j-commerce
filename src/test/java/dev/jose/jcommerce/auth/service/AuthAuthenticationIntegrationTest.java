@@ -16,15 +16,18 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import java.time.Duration;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -50,8 +53,10 @@ class AuthAuthenticationIntegrationTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    @MockitoBean
-    private JwtTokenService jwtTokenService;
+    @Autowired
+    private JwtDecoder jwtDecoder;
+
+    private UUID userId;
 
     @BeforeEach
     void setUp() {
@@ -66,9 +71,21 @@ class AuthAuthenticationIntegrationTest {
 
         assertTrue(result.isAuthenticated());
         assertEquals(EMAIL, result.getName());
-        assertInstanceOf(UserDetails.class, result.getPrincipal());
+        var userDetails = assertInstanceOf(AuthenticatedUserDetails.class, result.getPrincipal());
+        assertEquals(userId, userDetails.getUserId());
         assertTrue(result.getAuthorities().stream()
                 .anyMatch(authority -> "ROLE_CUSTOMER".equals(authority.getAuthority())));
+    }
+
+    @Test
+    void issuesJwtWithUserIdAsSubject() {
+        String token = authService.login(new LoginRequest(EMAIL, PASSWORD));
+
+        var jwt = jwtDecoder.decode(token);
+
+        assertEquals(userId.toString(), jwt.getSubject());
+        assertTrue(jwt.getClaimAsStringList("roles").contains("CUSTOMER"));
+        assertFalse(jwt.getClaims().containsKey("email"));
     }
 
     @Test
@@ -95,6 +112,8 @@ class AuthAuthenticationIntegrationTest {
 
     private User createUser(boolean active) {
         var user = new User();
+        userId = UUID.randomUUID();
+        user.setId(userId);
         user.setEmail(EMAIL);
         user.setPasswordHash(passwordEncoder.encode(PASSWORD));
         user.setRole(Role.CUSTOMER);
@@ -104,8 +123,18 @@ class AuthAuthenticationIntegrationTest {
 
     @Configuration
     @EnableWebSecurity
-    @Import({JwtConfiguration.class, SecurityConfig.class, CustomUserDetailsService.class, AuthService.class})
+    @Import({
+            JwtConfiguration.class,
+            SecurityConfig.class,
+            CustomUserDetailsService.class,
+            AuthService.class
+    })
     static class TestConfiguration {
+
+        @Bean
+        JwtTokenService jwtTokenService(JwtEncoder jwtEncoder) {
+            return new JwtTokenService(jwtEncoder, Duration.ofMinutes(15));
+        }
 
         @Bean
         UserRepository userRepository() {

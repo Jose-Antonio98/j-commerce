@@ -44,8 +44,8 @@ public class CartService {
     }
 
     @Transactional(readOnly = true)
-    public CartResponse getCart(String authenticatedEmail) {
-        var user = findAuthenticatedUser(authenticatedEmail);
+    public CartResponse getCart(UUID authenticatedUserId) {
+        var user = findAuthenticatedUser(authenticatedUserId);
 
         return cartRepository.findByUser_Id(user.getId())
                 .map(cart -> {
@@ -56,8 +56,8 @@ public class CartService {
     }
 
     @Transactional
-    public CartResponse addItemToCart(String authenticatedEmail, AddCartItemRequest request) {
-        var user = findAuthenticatedUser(authenticatedEmail);
+    public CartResponse addItemToCart(UUID authenticatedUserId, AddCartItemRequest request) {
+        var user = findAuthenticatedUser(authenticatedUserId);
         var cart = getOrCreateCart(user);
 
         addProduct(request.productId(), cart, request);
@@ -67,8 +67,8 @@ public class CartService {
     }
 
     @Transactional
-    public CartResponse updateCart(String authenticatedEmail, UpdateCartItemRequest request, UUID itemId) {
-        var user = findAuthenticatedUser(authenticatedEmail);
+    public CartResponse updateCart(UUID authenticatedUserId, UpdateCartItemRequest request, UUID itemId) {
+        var user = findAuthenticatedUser(authenticatedUserId);
         var cart = cartRepository.findByUser_Id(user.getId()).orElseThrow(ResourceNotFoundException::new);
 
         updateProduct(itemId, cart, request);
@@ -78,8 +78,8 @@ public class CartService {
     }
 
     @Transactional
-    public CartResponse removeItemFromCart(String authenticatedEmail, UUID itemId) {
-        var user = findAuthenticatedUser(authenticatedEmail);
+    public CartResponse removeItemFromCart(UUID authenticatedUserId, UUID itemId) {
+        var user = findAuthenticatedUser(authenticatedUserId);
         var item = cartRepository.findByUser_Id(user.getId()).orElseThrow(ResourceNotFoundException::new);
 
         removeProduct(itemId, item);
@@ -97,8 +97,8 @@ public class CartService {
                 });
     }
 
-    private User findAuthenticatedUser(String email) {
-        return userRepository.findByEmail(email)
+    private User findAuthenticatedUser(UUID userId) {
+        return userRepository.findById(userId)
                 .orElseThrow(ResourceNotFoundException::new);
     }
 

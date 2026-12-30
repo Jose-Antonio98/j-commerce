@@ -12,6 +12,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
@@ -28,6 +29,7 @@ public class CustomUserDetailsServiceTest {
     @Test
     void shouldReturnUserDetailsWhenUserExists() {
         var user = new User();
+        user.setId(UUID.randomUUID());
         user.setEmail("cliente@example.com");
         user.setPasswordHash("hash-da-senha");
         user.setRole(Role.CUSTOMER);
@@ -38,6 +40,7 @@ public class CustomUserDetailsServiceTest {
         UserDetails userDetails = userDetailsService.loadUserByUsername(" CLIENTE@EXAMPLE.COM ");
 
         assertEquals("cliente@example.com",  userDetails.getUsername());
+        assertEquals(user.getId(), assertInstanceOf(AuthenticatedUserDetails.class, userDetails).getUserId());
         assertEquals("hash-da-senha", userDetails.getPassword());
         assertTrue(userDetails.isEnabled());
         assertTrue(userDetails.getAuthorities()
@@ -58,6 +61,7 @@ public class CustomUserDetailsServiceTest {
     @Test
     void shouldReturnUserDetailsWhenUserIsDisabled() {
         var user = new User();
+        user.setId(UUID.randomUUID());
         user.setEmail("cliente@example.com");
         user.setPasswordHash("hash-da-senha");
         user.setRole(Role.CUSTOMER);
@@ -68,6 +72,7 @@ public class CustomUserDetailsServiceTest {
         UserDetails userDetails = userDetailsService.loadUserByUsername(" CLIENTE@EXAMPLE.COM ");
 
         assertEquals("cliente@example.com",  userDetails.getUsername());
+        assertEquals(user.getId(), assertInstanceOf(AuthenticatedUserDetails.class, userDetails).getUserId());
         assertEquals("hash-da-senha", userDetails.getPassword());
         assertFalse(userDetails.isEnabled());
         assertTrue(userDetails.getAuthorities()

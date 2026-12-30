@@ -70,14 +70,14 @@ class CartServiceTest {
         product.setActive(true);
         product.setQuantity(10);
         product.setPrice(BigDecimal.TEN);
-        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
     }
 
     @Test
     void returnsEmptyCartWhenAuthenticatedUserHasNoCart() {
         when(cartRepository.findByUser_Id(userId)).thenReturn(Optional.empty());
 
-        var result = cartService.getCart(EMAIL);
+        var result = cartService.getCart(userId);
 
         assertEquals(new CartResponse(null, List.of(), BigDecimal.ZERO), result);
     }
@@ -91,7 +91,7 @@ class CartServiceTest {
         when(cartItemRepository.findAllByCart_Id(cartId)).thenReturn(List.of());
         when(cartMapper.toResponse(cart, List.of())).thenReturn(response);
 
-        var result = cartService.addItemToCart(EMAIL, new AddCartItemRequest(productId, 2));
+        var result = cartService.addItemToCart(userId, new AddCartItemRequest(productId, 2));
 
         assertEquals(response, result);
         verify(cartRepository).save(any(Cart.class));
@@ -107,7 +107,7 @@ class CartServiceTest {
         when(cartItemRepository.findAllByCart_Id(cartId)).thenReturn(List.of(item));
         when(cartMapper.toResponse(cart, List.of(item))).thenReturn(response);
 
-        cartService.addItemToCart(EMAIL, new AddCartItemRequest(productId, 2));
+        cartService.addItemToCart(userId, new AddCartItemRequest(productId, 2));
 
         assertEquals(5, item.getQuantity());
         verify(cartItemRepository).save(item);
@@ -119,7 +119,7 @@ class CartServiceTest {
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
 
         assertThrows(InsufficientStockException.class,
-                () -> cartService.addItemToCart(EMAIL, new AddCartItemRequest(productId, 11)));
+                () -> cartService.addItemToCart(userId, new AddCartItemRequest(productId, 11)));
 
         verify(cartItemRepository, never()).save(any(CartItem.class));
     }
@@ -131,7 +131,7 @@ class CartServiceTest {
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
 
         assertThrows(ProductInactiveException.class,
-                () -> cartService.addItemToCart(EMAIL, new AddCartItemRequest(productId, 1)));
+                () -> cartService.addItemToCart(userId, new AddCartItemRequest(productId, 1)));
 
         verify(cartItemRepository, never()).save(any(CartItem.class));
     }
@@ -143,7 +143,7 @@ class CartServiceTest {
         when(cartItemRepository.findByIdAndCart_Id(itemId, cartId)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class,
-                () -> cartService.updateCart(EMAIL, new UpdateCartItemRequest(2), itemId));
+                () -> cartService.updateCart(userId, new UpdateCartItemRequest(2), itemId));
 
         verify(cartItemRepository, never()).save(any(CartItem.class));
     }

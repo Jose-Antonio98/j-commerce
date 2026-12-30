@@ -27,13 +27,17 @@ public class JwtTokenService {
     }
 
     public String generateToken(Authentication authentication) {
+        if (!(authentication.getPrincipal() instanceof AuthenticatedUserDetails user)) {
+            throw new IllegalArgumentException("O principal autenticado não contém o ID do usuário.");
+        }
+
         Instant now = Instant.now();
 
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer("j-commerce")
                 .issuedAt(now)
                 .expiresAt(now.plus(accessTokenTtl))
-                .subject(authentication.getName())
+                .subject(user.getUserId().toString())
                 .claim("roles", authentication.getAuthorities().stream()
                         .map(GrantedAuthority::getAuthority).filter(Objects::nonNull)
                         .filter(authority -> authority.startsWith("ROLE_"))

@@ -45,14 +45,14 @@ class AddressServiceTest {
     @Test
     void createsAddressForAuthenticatedUser() {
         User user = user(UUID.randomUUID(), "client@example.com");
-        when(userRepository.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
         when(addressRepository.save(any(Address.class))).thenAnswer(invocation -> {
             Address address = invocation.getArgument(0);
             address.setId(UUID.randomUUID());
             return address;
         });
 
-        var response = addressService.createAddress(user.getEmail(), addressRequest());
+        var response = addressService.createAddress(user.getId(), addressRequest());
 
         assertEquals(user.getId(), response.userId());
         assertEquals("Casa", response.label());
@@ -63,10 +63,10 @@ class AddressServiceTest {
     void listsOnlyAddressesOwnedByAuthenticatedUser() {
         User user = user(UUID.randomUUID(), "client@example.com");
         Address address = address(UUID.randomUUID(), user);
-        when(userRepository.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
         when(addressRepository.findByUser_Id(user.getId())).thenReturn(List.of(address));
 
-        var responses = addressService.findAddressByUser(user.getEmail());
+        var responses = addressService.findAddressByUser(user.getId());
 
         assertEquals(1, responses.size());
         assertEquals(user.getId(), responses.getFirst().userId());
@@ -78,12 +78,12 @@ class AddressServiceTest {
         User user = user(UUID.randomUUID(), "client@example.com");
         UUID addressId = UUID.randomUUID();
         Address address = address(addressId, user);
-        when(userRepository.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
         when(addressRepository.findByIdAndUser_Id(addressId, user.getId())).thenReturn(Optional.of(address));
         when(addressRepository.saveAndFlush(address)).thenReturn(address);
 
         var response = addressService.updateAddress(
-                user.getEmail(),
+                user.getId(),
                 new AddressUpdateRequest("01001000", "Trabalho", null, null, null, null, null, null),
                 addressId
         );
@@ -97,13 +97,13 @@ class AddressServiceTest {
     void doesNotExposeAddressOwnedByAnotherUser() {
         User authenticatedUser = user(UUID.randomUUID(), "client@example.com");
         UUID addressId = UUID.randomUUID();
-        when(userRepository.findByEmail(authenticatedUser.getEmail())).thenReturn(Optional.of(authenticatedUser));
+        when(userRepository.findById(authenticatedUser.getId())).thenReturn(Optional.of(authenticatedUser));
         when(addressRepository.findByIdAndUser_Id(addressId, authenticatedUser.getId()))
                 .thenReturn(Optional.empty());
 
         assertThrows(
                 ResourceNotFoundException.class,
-                () -> addressService.findAddress(authenticatedUser.getEmail(), addressId)
+                () -> addressService.findAddress(authenticatedUser.getId(), addressId)
         );
 
         verify(addressRepository).findByIdAndUser_Id(addressId, authenticatedUser.getId());
@@ -113,21 +113,21 @@ class AddressServiceTest {
     void rejectsUpdateAndDeleteWhenAddressDoesNotBelongToAuthenticatedUser() {
         User authenticatedUser = user(UUID.randomUUID(), "client@example.com");
         UUID addressId = UUID.randomUUID();
-        when(userRepository.findByEmail(authenticatedUser.getEmail())).thenReturn(Optional.of(authenticatedUser));
+        when(userRepository.findById(authenticatedUser.getId())).thenReturn(Optional.of(authenticatedUser));
         when(addressRepository.findByIdAndUser_Id(addressId, authenticatedUser.getId()))
                 .thenReturn(Optional.empty());
 
         assertThrows(
                 ResourceNotFoundException.class,
                 () -> addressService.updateAddress(
-                        authenticatedUser.getEmail(),
+                        authenticatedUser.getId(),
                         new AddressUpdateRequest(null, "Trabalho", null, null, null, null, null, null),
                         addressId
                 )
         );
         assertThrows(
                 ResourceNotFoundException.class,
-                () -> addressService.deleteAddress(authenticatedUser.getEmail(), addressId)
+                () -> addressService.deleteAddress(authenticatedUser.getId(), addressId)
         );
 
         verify(addressRepository, never()).saveAndFlush(any());
@@ -136,11 +136,12 @@ class AddressServiceTest {
 
     @Test
     void rejectsOperationsWhenAuthenticatedUserCannotBeFound() {
-        when(userRepository.findByEmail("missing@example.com")).thenReturn(Optional.empty());
+        UUID missingUserId = UUID.randomUUID();
+        when(userRepository.findById(missingUserId)).thenReturn(Optional.empty());
 
         assertThrows(
                 ResourceNotFoundException.class,
-                () -> addressService.findAddressByUser("missing@example.com")
+                () -> addressService.findAddressByUser(missingUserId)
         );
 
         verify(addressRepository, never()).findByUser_Id(any());
@@ -150,10 +151,10 @@ class AddressServiceTest {
     void deletesAddressAfterVerifyingOwnership() {
         User user = user(UUID.randomUUID(), "client@example.com");
         Address address = address(UUID.randomUUID(), user);
-        when(userRepository.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
         when(addressRepository.findByIdAndUser_Id(address.getId(), user.getId())).thenReturn(Optional.of(address));
 
-        addressService.deleteAddress(user.getEmail(), address.getId());
+        addressService.deleteAddress(user.getId(), address.getId());
 
         verify(addressRepository).delete(address);
     }

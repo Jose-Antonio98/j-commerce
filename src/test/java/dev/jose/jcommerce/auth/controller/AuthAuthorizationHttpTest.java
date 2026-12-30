@@ -74,6 +74,17 @@ class AuthAuthorizationHttpTest {
     }
 
     @Test
+    void rejectsTokenWhoseSubjectIsNotAUserId() throws Exception {
+        Instant now = Instant.now();
+        String legacyEmailSubjectToken = createToken(
+                "ADMIN", "admin@example.com", now, now.plusSeconds(300));
+
+        mockMvc.perform(get(ADMIN_USER_URL + UUID.randomUUID())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + legacyEmailSubjectToken))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void rejectsRequestWithExpiredToken() throws Exception {
         Instant now = Instant.now();
         String expiredToken = createToken("ADMIN", now.minusSeconds(600), now.minusSeconds(300));
@@ -114,11 +125,15 @@ class AuthAuthorizationHttpTest {
     }
 
     private String createToken(String role, Instant issuedAt, Instant expiresAt) {
+        return createToken(role, UUID.randomUUID().toString(), issuedAt, expiresAt);
+    }
+
+    private String createToken(String role, String subject, Instant issuedAt, Instant expiresAt) {
         var claims = JwtClaimsSet.builder()
                 .issuer("j-commerce")
                 .issuedAt(issuedAt)
                 .expiresAt(expiresAt)
-                .subject("test@example.com")
+                .subject(subject)
                 .claim("roles", List.of(role))
                 .build();
         var header = JwsHeader.with(MacAlgorithm.HS256).build();

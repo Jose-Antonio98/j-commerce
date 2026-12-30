@@ -30,8 +30,8 @@ public class AddressService {
     }
 
     @Transactional
-    public AddressResponse createAddress(String authenticatedEmail, AddressRequest addressRequest) {
-        var user = findAuthenticatedUser(authenticatedEmail);
+    public AddressResponse createAddress(UUID authenticatedUserId, AddressRequest addressRequest) {
+        var user = findAuthenticatedUser(authenticatedUserId);
         var address = addressMapper.toEntity(addressRequest);
         address.setUser(user);
 
@@ -39,10 +39,10 @@ public class AddressService {
     }
 
     @Transactional
-    public AddressResponse updateAddress(String authenticatedEmail,
+    public AddressResponse updateAddress(UUID authenticatedUserId,
                                          AddressUpdateRequest addressUpdateRequest,
                                          UUID addressId) {
-        var user = findAuthenticatedUser(authenticatedEmail);
+        var user = findAuthenticatedUser(authenticatedUserId);
         var address = findAddressByIdAndUserId(addressId, user.getId());
         addressMapper.applyUpdate(addressUpdateRequest, address);
 
@@ -50,20 +50,20 @@ public class AddressService {
     }
 
     @Transactional
-    public void deleteAddress(String authenticatedEmail, UUID addressId) {
-        var user = findAuthenticatedUser(authenticatedEmail);
+    public void deleteAddress(UUID authenticatedUserId, UUID addressId) {
+        var user = findAuthenticatedUser(authenticatedUserId);
         var address = findAddressByIdAndUserId(addressId, user.getId());
         addressRepository.delete(address);
     }
 
-    public AddressResponse findAddress (String authenticatedEmail, UUID addressId) {
-        var user = findAuthenticatedUser(authenticatedEmail);
+    public AddressResponse findAddress (UUID authenticatedUserId, UUID addressId) {
+        var user = findAuthenticatedUser(authenticatedUserId);
         var address = findAddressByIdAndUserId(addressId, user.getId());
         return addressMapper.toResponse(address);
     }
 
-    public List<AddressResponse> findAddressByUser (String authenticatedEmail) {
-        var user = findAuthenticatedUser(authenticatedEmail);
+    public List<AddressResponse> findAddressByUser (UUID authenticatedUserId) {
+        var user = findAuthenticatedUser(authenticatedUserId);
         return findAddressesByUserId(user.getId()).stream().map(addressMapper::toResponse).toList();
     }
 
@@ -72,8 +72,8 @@ public class AddressService {
         return addressRepository.findByUser_Id(userId);
     }
 
-    private User findAuthenticatedUser(String email) {
-        return userRepository.findByEmail(email)
+    private User findAuthenticatedUser(UUID userId) {
+        return userRepository.findById(userId)
                 .orElseThrow(ResourceNotFoundException::new);
     }
 

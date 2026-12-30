@@ -146,7 +146,7 @@ class CatalogAuthorizationHttpTest {
                 .issuer("j-commerce")
                 .issuedAt(now)
                 .expiresAt(now.plusSeconds(300))
-                .subject("catalog-test@example.com")
+                .subject(UUID.randomUUID().toString())
                 .claim("roles", List.of(role))
                 .build();
         var header = JwsHeader.with(MacAlgorithm.HS256).build();

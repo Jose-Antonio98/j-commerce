@@ -4,6 +4,7 @@ import dev.jose.jcommerce.cart.dto.AddCartItemRequest;
 import dev.jose.jcommerce.cart.dto.CartResponse;
 import dev.jose.jcommerce.cart.dto.UpdateCartItemRequest;
 import dev.jose.jcommerce.cart.service.CartService;
+import dev.jose.jcommerce.auth.service.AuthenticatedUserId;
 import dev.jose.jcommerce.exception.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -40,7 +41,7 @@ public class CartController {
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     public CartResponse getCart(@Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt) {
-        return cartService.getCart(jwt.getClaimAsString("email"));
+        return cartService.getCart(AuthenticatedUserId.from(jwt));
     }
 
     @PostMapping
@@ -58,7 +59,7 @@ public class CartController {
     })
     public CartResponse addToCart(@Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
                                   @Valid @RequestBody AddCartItemRequest request) {
-        return cartService.addItemToCart(jwt.getClaimAsString("email"), request);
+        return cartService.addItemToCart(AuthenticatedUserId.from(jwt), request);
     }
 
     @PutMapping("/items/{itemId}")
@@ -77,7 +78,7 @@ public class CartController {
     public CartResponse updateCart(@Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
                                    @Valid @RequestBody UpdateCartItemRequest request,
                                    @PathVariable UUID itemId) {
-        return cartService.updateCart(jwt.getClaim("email"), request, itemId);
+        return cartService.updateCart(AuthenticatedUserId.from(jwt), request, itemId);
     }
 
     @DeleteMapping("/items/{itemId}")
@@ -91,6 +92,6 @@ public class CartController {
     })
     public CartResponse deleteItem (@Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
                                     @PathVariable UUID itemId) {
-        return cartService.removeItemFromCart(jwt.getClaim("email"), itemId);
+        return cartService.removeItemFromCart(AuthenticatedUserId.from(jwt), itemId);
     }
 }
