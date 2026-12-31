@@ -24,4 +24,4 @@ jobs:
           cache: maven
 
       - name: Executar verificações
-        run: ./mvnw --batch-mode verify
+        run: bash ./mvnw --batch-mode verify
