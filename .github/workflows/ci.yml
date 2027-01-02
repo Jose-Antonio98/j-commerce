@@ -18,10 +18,6 @@ jobs:
 
       - name: Configurar Java
         uses: actions/setup-java@v5.7.0
-
-      - name: Construir imagem Docker
-        run: docker build --tag j-commerce-api:ci .
-
         with:
           distribution: temurin
           java-version: '26'
@@ -29,3 +25,6 @@ jobs:
 
       - name: Executar verificações
         run: bash ./mvnw --batch-mode verify
+
+      - name: Construir imagem Docker
+        run: docker build --tag j-commerce-api:ci .
